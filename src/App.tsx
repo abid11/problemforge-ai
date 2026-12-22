@@ -114,6 +114,46 @@ function makeQ(topic: string, diff: number, i: number): Q {
   }
 }
 
+const PRESETS = [
+  { label: 'Class 9 Math — Matrices and Determinants', topic: 'algebra', grade: 9 },
+  { label: 'Class 9 Math — Real and Complex Numbers', topic: 'fractions', grade: 9 },
+  { label: 'Class 9 Math — Logarithms', topic: 'algebra', grade: 9 },
+  { label: 'Class 9 Math — Algebraic Expressions and Formulas', topic: 'algebra', grade: 9 },
+  { label: 'Class 9 Math — Factorization', topic: 'algebra', grade: 9 },
+  { label: 'Class 9 Math — Linear Equations and Inequalities', topic: 'equations', grade: 9 },
+  { label: 'Class 9 Math — Linear Graphs and Their Application', topic: 'algebra', grade: 9 },
+  { label: 'Class 9 Math — Introduction to Coordinate Geometry', topic: 'geometry', grade: 9 },
+  { label: 'Class 10 Math — Quadratic Equations', topic: 'equations', grade: 10 },
+  { label: 'Class 10 Math — Theory of Quadratic Equations', topic: 'equations', grade: 10 },
+  { label: 'Class 10 Math — Variations', topic: 'percentages', grade: 10 },
+  { label: 'Class 10 Math — Partial Fractions', topic: 'fractions', grade: 10 },
+  { label: 'Class 10 Math — Sets and Functions', topic: 'algebra', grade: 10 },
+  { label: 'Class 10 Math — Introduction to Trigonometry', topic: 'trigonometry', grade: 10 },
+  { label: 'Class 10 Math — Chords and Arcs of a Circle', topic: 'geometry', grade: 10 },
+  { label: 'Class 9 Physics — Physical Quantities and Measurement', topic: 'motion', grade: 9 },
+  { label: 'Class 9 Physics — Kinematics', topic: 'motion', grade: 9 },
+  { label: 'Class 9 Physics — Dynamics', topic: 'forces', grade: 9 },
+  { label: 'Class 9 Physics — Turning Effect of Forces', topic: 'forces', grade: 9 },
+  { label: 'Class 9 Physics — Gravitation', topic: 'forces', grade: 9 },
+  { label: 'Class 9 Physics — Work and Energy', topic: 'energy', grade: 9 },
+  { label: 'Class 10 Physics — Simple Harmonic Motion and Waves', topic: 'waves', grade: 10 },
+  { label: 'Class 10 Physics — Sound', topic: 'waves', grade: 10 },
+  { label: 'Class 10 Physics — Electrostatics', topic: 'electricity', grade: 10 },
+  { label: 'Class 10 Physics — Current Electricity', topic: 'electricity', grade: 10 },
+  { label: 'Class 10 Physics — Electromagnetism', topic: 'electricity', grade: 10 },
+];
+type SavedSheet = { id: number; title: string; topic: string; grade: number; setLabel: string; school: string; teacher: string; className: string; date: string; totalMarks: string; questions: Q[] };
+function mcqOptions(item: Q, seed: number) {
+  const match = item.a.match(/-?\d+(\.\d+)?/);
+  let wrong: string[];
+  if (match) { const v = parseFloat(match[0]); const unit = item.a.slice((match.index || 0) + match[0].length); const pre = item.a.slice(0, match.index || 0); const vals = [v + 1, v === 0 ? 2 : v * 2, v - 1 === v + 1 ? v + 3 : v - 1]; wrong = vals.map((x) => `${pre}${num(x)}${unit}`); }
+  else wrong = [`${item.a} (approx.)`, 'None of these', 'Cannot be determined'];
+  const opts = [item.a, ...wrong];
+  let s = seed * 7919 + item.q.length * 31;
+  for (let i = opts.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor((s / 233280) * (i + 1)); const tmp = opts[i]; opts[i] = opts[j]; opts[j] = tmp; }
+  return { opts, correct: opts.indexOf(item.a) };
+}
+
 function Generator({ initialTopic }: { initialTopic: string }) {
   const [topic, setTopic] = useState(initialTopic || 'algebra');
   const [grade, setGrade] = useState(8);
@@ -121,8 +161,9 @@ function Generator({ initialTopic }: { initialTopic: string }) {
   const [count, setCount] = useState(10);
   const [seed, setSeed] = useState(1);
   const [showKey, setShowKey] = useState(false);
+  const [school, setSchool] = useState(''); const [teacher, setTeacher] = useState(''); const [className, setClassName] = useState(''); const [date, setDate] = useState(''); const [totalMarks, setTotalMarks] = useState(''); const [setLabel, setSetLabel] = useState('A'); const [mcq, setMcq] = useState(false); const [mixOn, setMixOn] = useState(false); const [mix, setMix] = useState({ easy: 40, medium: 40, hard: 20 }); const [saved, setSaved] = useState<SavedSheet[]>(() => { try { return JSON.parse(localStorage.getItem('pf-saved') || '[]'); } catch { return []; } }); const [loaded, setLoaded] = useState<Q[] | null>(null); const [copied, setCopied] = useState('');
   const topicInfo = TOPICS.find((x) => x.id === topic) || TOPICS[0];
-  const questions = useMemo(() => { void seed; return Array.from({ length: count }, (_, i) => makeQ(topic, diff, i)); }, [topic, diff, count, seed]);
+  const generated = useMemo(() => { void seed; void setLabel; const totalMix = Math.max(1, mix.easy + mix.medium + mix.hard); return Array.from({ length: count }, (_, i) => { let d = diff; if (mixOn) { const p = ((i + 0.5) / count) * totalMix; d = p <= mix.easy ? 1 : p <= mix.easy + mix.medium ? 2 : 3; } return makeQ(topic, d, i); }); }, [topic, diff, count, seed, setLabel, mixOn, mix]); const questions = loaded || generated; const sheetText = `${school ? school + '\n' : ''}${topicInfo.name} Worksheet — Set ${setLabel}\n${topicInfo.subject} · Grade ${grade}${className ? ' · Class ' + className : ''}${date ? ' · ' + date : ''}${totalMarks ? ' · Total marks: ' + totalMarks : ''}${teacher ? '\nTeacher: ' + teacher : ''}\nName: ____________\n\n` + questions.map((x, i) => `${i + 1}. ${x.q}` + (mcq ? '\n' + mcqOptions(x, seed + i).opts.map((o, j) => `   ${'ABCD'[j]}. ${o}`).join('\n') : '')).join('\n\n') + (showKey ? '\n\nANSWER KEY\n' + questions.map((x, i) => `${i + 1}. ${mcq ? 'ABCD'[mcqOptions(x, seed + i).correct] + ' — ' : ''}${x.a} (${x.s})`).join('\n') : ''); const persist = (list: SavedSheet[]) => { setSaved(list); localStorage.setItem('pf-saved', JSON.stringify(list)); }; const saveSheet = () => { const entry: SavedSheet = { id: Date.now(), title: `${topicInfo.name} · Grade ${grade} · Set ${setLabel}`, topic, grade, setLabel, school, teacher, className, date, totalMarks, questions }; persist([entry, ...saved].slice(0, 30)); setCopied('Saved in this browser.'); }; const openSheet = (s: SavedSheet) => { setTopic(s.topic); setGrade(s.grade); setSetLabel(s.setLabel); setSchool(s.school); setTeacher(s.teacher); setClassName(s.className); setDate(s.date); setTotalMarks(s.totalMarks); setLoaded(s.questions); }; const copySheet = async () => { try { await navigator.clipboard.writeText(sheetText); setCopied('Worksheet text copied.'); } catch { setCopied('Copy failed — select the worksheet text manually.'); } }; const applyPreset = (idx: number) => { const p = PRESETS[idx]; if (!p) return; setTopic(p.topic); setGrade(p.grade); setLoaded(null); setSeed(seed + 1); }; const chooseSet = (s: string) => { setSetLabel(s); setLoaded(null); setSeed(seed + 1); }; 
   return (
     <section className="tool">
       <div className="controls no-print">
@@ -130,21 +171,39 @@ function Generator({ initialTopic }: { initialTopic: string }) {
         <label>Grade<select aria-label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>{[6, 7, 8, 9, 10, 11, 12].map((g) => <option key={g} value={g}>Grade {g}</option>)}</select></label>
         <label>Difficulty<select aria-label="Difficulty" value={diff} onChange={(e) => setDiff(Number(e.target.value))}><option value={1}>Easy</option><option value={2}>Medium</option><option value={3}>Hard</option></select></label>
         <label>Questions<select aria-label="Question count" value={count} onChange={(e) => setCount(Number(e.target.value))}>{[5, 10, 15, 20, 30].map((n) => <option key={n} value={n}>{n} questions</option>)}</select></label>
-        <button className="primary" onClick={() => setSeed(seed + 1)}>Generate new worksheet</button>
+        <button className="primary sticky-action" onClick={() => { setLoaded(null); setSeed(seed + 1); }}>Generate new worksheet</button>
         <button onClick={() => setShowKey(!showKey)} aria-pressed={showKey}>{showKey ? 'Hide answer key' : 'Show answer key'}</button>
         <button onClick={() => window.print()}>Print / Save as PDF</button>
       </div>
       <article className="sheet">
-        <h2>{topicInfo.name} Worksheet</h2>
-        <p className="meta">{topicInfo.subject} · Grade {grade} · {diff === 1 ? 'Easy' : diff === 2 ? 'Medium' : 'Hard'} · {count} questions</p>
-        <p className="name-line">Name: ___________________________ &nbsp;&nbsp; Date: _______________ &nbsp;&nbsp; Class: __________</p>
-        <ol className="questions">{questions.map((item, i) => <li key={i}><p>{item.q}</p><div className="work" aria-hidden="true"></div></li>)}</ol>
+        <div className="controls no-print">
+          <label>Pakistan board preset<select aria-label="Pakistan board preset" defaultValue="" onChange={(e) => applyPreset(Number(e.target.value))}><option value="" disabled>Class 9/10 Math & Physics chapters</option>{PRESETS.map((p, i) => <option key={p.label} value={i}>{p.label}</option>)}</select></label>
+          <label>School name<input aria-label="School name" placeholder="e.g. Govt High School" value={school} onChange={(e) => setSchool(e.target.value)} /></label>
+          <label>Teacher name<input aria-label="Teacher name" value={teacher} onChange={(e) => setTeacher(e.target.value)} /></label>
+          <label>Class / section<input aria-label="Class section" placeholder="e.g. 9-A" value={className} onChange={(e) => setClassName(e.target.value)} /></label>
+          <label>Date<input aria-label="Worksheet date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <label>Total marks<input aria-label="Total marks" placeholder="e.g. 50" value={totalMarks} onChange={(e) => setTotalMarks(e.target.value)} /></label>
+          <fieldset><legend>Anti-cheating set (same topic, different numbers)</legend>{['A', 'B', 'C'].map((s) => <button type="button" key={s} className={setLabel === s ? 'primary' : ''} onClick={() => chooseSet(s)}>Set {s}</button>)}</fieldset>
+          <label className="check"><input type="checkbox" checked={mcq} onChange={(e) => setMcq(e.target.checked)} /> MCQ mode (shuffled options)</label>
+          <label className="check"><input type="checkbox" checked={mixOn} onChange={(e) => setMixOn(e.target.checked)} /> Difficulty mix</label>
+          {mixOn && <><label>Easy %<input aria-label="Easy percent" type="number" min="0" max="100" value={mix.easy} onChange={(e) => setMix({ ...mix, easy: Number(e.target.value) })} /></label><label>Medium %<input aria-label="Medium percent" type="number" min="0" max="100" value={mix.medium} onChange={(e) => setMix({ ...mix, medium: Number(e.target.value) })} /></label><label>Hard %<input aria-label="Hard percent" type="number" min="0" max="100" value={mix.hard} onChange={(e) => setMix({ ...mix, hard: Number(e.target.value) })} /></label></>}
+          <button type="button" onClick={saveSheet}>Save worksheet</button>
+          <button type="button" onClick={copySheet}>Copy worksheet text</button>
+          <a className="share-btn" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(sheetText.slice(0, 3500))}`}>Share on WhatsApp</a>
+          {copied && <span role="status">{copied}</span>}
+          {saved.length > 0 && <div className="saved-list"><strong>Saved worksheets (this browser)</strong>{saved.map((s) => <div key={s.id}><button type="button" onClick={() => openSheet(s)}>Reopen: {s.title}</button><button type="button" onClick={() => persist(saved.filter((x) => x.id !== s.id))}>Delete</button></div>)}</div>}
+        </div>
+        {school && <p className="school-head">{school}</p>}
+        <h2>{topicInfo.name} Worksheet — Set {setLabel}</h2>
+        <p className="meta">{topicInfo.subject} · Grade {grade}{className ? ` · Class ${className}` : ''} · Set {setLabel} · {mixOn ? `Mix ${mix.easy}% easy / ${mix.medium}% medium / ${mix.hard}% hard` : diff === 1 ? 'Easy' : diff === 2 ? 'Medium' : 'Hard'} · {questions.length} questions{totalMarks ? ` · Total marks: ${totalMarks}` : ''}{date ? ` · Date: ${date}` : ''}{teacher ? ` · Teacher: ${teacher}` : ''}</p>
+        <p className="name-line">Name: ___________________________ &nbsp;&nbsp; Date: {date || '_______________'} &nbsp;&nbsp; Class: {className || '__________'} &nbsp;&nbsp; Set: {setLabel}</p>
+        <ol className="questions">{questions.map((item, i) => <li key={i}><p>{item.q}</p>{mcq ? <ol className="mcq-opts">{mcqOptions(item, seed + i).opts.map((o, j) => <li key={j}>{'ABCD'[j]}. {o}</li>)}</ol> : <div className="work" aria-hidden="true"></div>}</li>)}</ol>
       </article>
       {showKey && (
         <article className="sheet answer-key">
           <h2>Answer Key — {topicInfo.name}</h2>
           <p className="meta">Grade {grade} · Worked solutions included. Print this section separately for marking or self-checking.</p>
-          <ol className="answers">{questions.map((item, i) => <li key={i}><strong>{item.a}</strong><span>{item.s}</span></li>)}</ol>
+          <ol className="answers">{questions.map((item, i) => <li key={i}><strong>{mcq ? `${'ABCD'[mcqOptions(item, seed + i).correct]} — ` : ''}{item.a}</strong><span>{item.s}</span></li>)}</ol>
         </article>
       )}
     </section>
