@@ -1,0 +1,6 @@
+{
+  "name": "ProblemForge AI",
+  "description": "Printable Grades 6-12 Math and Physics worksheets in 60 seconds with code-verified answer keys, step-by-step solutions, and instant three-level differentiation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
