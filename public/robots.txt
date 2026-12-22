@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://problemforge-ai.vercel.app/sitemap.xml
+Sitemap: https://problemforge-ai-flax.vercel.app/sitemap.xml
