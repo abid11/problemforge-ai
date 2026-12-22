@@ -193,7 +193,7 @@ function Generator({ initialTopic }: { initialTopic: string }) {
           {copied && <span role="status">{copied}</span>}
           {saved.length > 0 && <div className="saved-list"><strong>Saved worksheets (this browser)</strong>{saved.map((s) => <div key={s.id}><button type="button" onClick={() => openSheet(s)}>Reopen: {s.title}</button><button type="button" onClick={() => persist(saved.filter((x) => x.id !== s.id))}>Delete</button></div>)}</div>}
         </div>
-        {school && <p className="school-head">{school}</p>}
+        {(school || teacher) && <p className="school-head">{school}{school && teacher ? ' · ' : ''}{teacher ? `Teacher: ${teacher}` : ''}</p>}
         <h2>{topicInfo.name} Worksheet — Set {setLabel}</h2>
         <p className="meta">{topicInfo.subject} · Grade {grade}{className ? ` · Class ${className}` : ''} · Set {setLabel} · {mixOn ? `Mix ${mix.easy}% easy / ${mix.medium}% medium / ${mix.hard}% hard` : diff === 1 ? 'Easy' : diff === 2 ? 'Medium' : 'Hard'} · {questions.length} questions{totalMarks ? ` · Total marks: ${totalMarks}` : ''}{date ? ` · Date: ${date}` : ''}{teacher ? ` · Teacher: ${teacher}` : ''}</p>
         <p className="name-line">Name: ___________________________ &nbsp;&nbsp; Date: {date || '_______________'} &nbsp;&nbsp; Class: {className || '__________'} &nbsp;&nbsp; Set: {setLabel}</p>
